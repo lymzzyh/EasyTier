@@ -19,9 +19,12 @@ configured parent zone is authoritative: names missing inside that zone do not
 fall back to public DNS. See [Magic DNS records](magic-dns-records.md) for record
 types, relative names, RDATA syntax, and TTL rules.
 
-The policy belongs to the network and is saved in the Web database. It takes
-precedence over each member's individual DNS fields while preserving their other
-settings. Existing and future managed members receive it through the normal
+The policy belongs to the network and is saved in the Web database. It supplies
+the DNS domain and records while preserving members' other settings. A member
+that explicitly disables Magic DNS in its advanced settings stays disabled,
+including after the network policy is saved again. Members that allow Magic DNS
+or leave the option unset use the network policy. Existing and future managed
+members receive it through the normal
 configuration reconciliation; offline members receive it on reconnection.
 Unmanaged peers joining directly with a credential still need their own local
 DNS configuration.

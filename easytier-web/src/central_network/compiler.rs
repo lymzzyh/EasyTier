@@ -152,7 +152,10 @@ pub fn compile(intent: &CentralNetworkIntent) -> Result<CompiledNetwork, Compile
             let mut network_config =
                 apply_member_override(base_config, member.config_override.as_ref());
             if let Some(policy) = &intent.dns {
-                network_config.enable_magic_dns = Some(policy.enabled);
+                // The network supplies DNS records, but a member can refuse
+                // Magic DNS. Saving the policy again must preserve that choice.
+                network_config.enable_magic_dns =
+                    Some(policy.enabled && network_config.enable_magic_dns != Some(false));
                 network_config.dns = Some(policy.dns.clone());
             }
             validate_member_config(&network_config).map_err(|error| {
@@ -1309,7 +1312,7 @@ mod tests {
     }
 
     #[test]
-    fn network_dns_applies_after_overrides_and_can_be_released() {
+    fn network_dns_distributes_records_and_preserves_member_opt_out() {
         let mut candidate = intent();
         candidate.members[0].config_override = Some(NetworkConfig {
             enable_magic_dns: Some(false),
@@ -1329,15 +1332,13 @@ mod tests {
         .unwrap();
         candidate.dns = Some(policy.clone());
         let compiled = compile(&candidate).unwrap();
-        assert!(
-            compiled
-                .members
-                .iter()
-                .all(
-                    |member| member.network_config.enable_magic_dns == Some(true)
-                        && member.network_config.dns.as_ref() == Some(&policy.dns)
-                )
-        );
+        for member in &compiled.members {
+            assert_eq!(
+                member.network_config.enable_magic_dns,
+                Some(member.device_id != "device-b")
+            );
+            assert_eq!(member.network_config.dns.as_ref(), Some(&policy.dns));
+        }
         assert_eq!(
             compiled
                 .members
@@ -1349,6 +1350,10 @@ mod tests {
             Some(1300)
         );
         candidate.dns.as_mut().unwrap().enabled = false;
+        candidate.members[1].config_override = Some(NetworkConfig {
+            enable_magic_dns: Some(true),
+            ..Default::default()
+        });
         assert!(
             compile(&candidate)
                 .unwrap()
@@ -1373,6 +1378,10 @@ mod tests {
                 .members
                 .iter()
                 .all(|member| member.network_config.dns.is_none())
+        );
+        assert_eq!(
+            restored.members[0].network_config.enable_magic_dns,
+            Some(true)
         );
     }
 

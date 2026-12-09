@@ -355,7 +355,7 @@ event:
 web:
   dns:
     title: "Network DNS"
-    description: "Configure current and future members together. Offline devices receive changes when they reconnect. Clients must support Magic DNS."
+    description: "Distribute DNS to members that allow Magic DNS. Turning it off in a node's advanced settings keeps that node disabled. Offline devices receive changes on reconnection; clients must support Magic DNS."
     enabled: "Enable Magic DNS"
     domain: "Node domain suffix"
     domain_help: "Generates hostname.suffix for each node. Leave empty to use et.net."

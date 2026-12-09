@@ -355,7 +355,7 @@ event:
 web:
   dns:
     title: "网络 DNS"
-    description: "统一配置当前和以后加入的成员；离线设备会在重新上线后接收配置。客户端需支持 Magic DNS。"
+    description: "统一下发给允许 Magic DNS 的成员；节点高级配置中关闭 Magic DNS 后，该节点不会启用。离线设备上线后接收配置，客户端需支持 Magic DNS。"
     enabled: "启用 Magic DNS"
     domain: "节点域名后缀"
     domain_help: "自动生成「设备主机名.后缀」，留空使用 et.net。"

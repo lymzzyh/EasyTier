@@ -3243,6 +3243,57 @@ mod tests {
             assert_eq!(saved.enable_magic_dns, Some(true));
             assert_eq!(saved.dns.as_ref(), Some(&policy.dns));
         }
+        // A member can refuse Magic DNS after the network policy was saved.
+        // Reapplying the policy and restarting reconciliation keep its opt-out.
+        service
+            .set_member_config(
+                owner,
+                id,
+                first,
+                NetworkConfig {
+                    enable_magic_dns: Some(false),
+                    mtu: Some(1300),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        service
+            .update_network_dns(owner, id, Some(policy.clone()))
+            .await
+            .unwrap();
+        let restarted =
+            CentralNetworkService::new(service.db.clone(), service.client_manager.clone());
+        restarted.reconcile_all().await.unwrap();
+        for device in [first, second] {
+            let saved = service
+                .db
+                .get_network_config((owner, device), &network.network_id)
+                .await
+                .unwrap()
+                .unwrap()
+                .get_network_config()
+                .unwrap();
+            assert_eq!(saved.enable_magic_dns, Some(device != first));
+            assert_eq!(saved.dns.as_ref(), Some(&policy.dns));
+            if device == first {
+                assert_eq!(saved.mtu, Some(1300));
+            }
+        }
+        // Clearing only this member's override resumes the network default.
+        service.clear_member_config(owner, id, first).await.unwrap();
+        assert_eq!(
+            service
+                .db
+                .get_network_config((owner, first), &network.network_id)
+                .await
+                .unwrap()
+                .unwrap()
+                .get_network_config()
+                .unwrap()
+                .enable_magic_dns,
+            Some(true)
+        );
         // Empty or invalid updates cannot discard the last valid policy.
         let mut invalid = policy.clone();
         invalid.dns.domain = Some(".".to_owned());

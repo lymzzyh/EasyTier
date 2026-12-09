@@ -14,8 +14,9 @@ pub struct CentralNetworkIntent {
     pub mode: NetworkMode,
     pub virtual_cidr: Option<String>,
     pub secure_mode: bool,
-    /// None preserves existing per-member DNS settings. A network policy is
-    /// applied after overrides, including to members added later.
+    /// None preserves existing per-member DNS settings. A network policy
+    /// supplies records to current and future members, respecting a member's
+    /// explicit Magic DNS opt-out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dns: Option<NetworkDnsSettings>,
     pub members: Vec<NetworkMemberIntent>,
