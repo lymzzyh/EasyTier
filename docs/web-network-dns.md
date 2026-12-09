@@ -22,8 +22,9 @@ types, relative names, RDATA syntax, and TTL rules.
 The policy belongs to the network and is saved in the Web database. It supplies
 the DNS domain and records while preserving members' other settings. A member
 that explicitly disables Magic DNS in its advanced settings stays disabled,
-including after the network policy is saved again. Members that allow Magic DNS
-or leave the option unset use the network policy. Existing and future managed
+including after the network policy is saved again. Only members that explicitly
+enable Magic DNS use the network policy. An unset member option retains the
+core's default off. Existing and future managed
 members receive it through the normal
 configuration reconciliation; offline members receive it on reconnection.
 Unmanaged peers joining directly with a credential still need their own local

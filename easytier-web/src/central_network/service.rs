@@ -3231,6 +3231,30 @@ mod tests {
             )
             .await
             .unwrap();
+        // Members start with Magic DNS disabled, matching the core's default.
+        for device in [first, second] {
+            let saved = service
+                .db
+                .get_network_config((owner, device), &network.network_id)
+                .await
+                .unwrap()
+                .unwrap()
+                .get_network_config()
+                .unwrap();
+            assert_eq!(saved.enable_magic_dns, Some(false));
+            service
+                .set_member_config(
+                    owner,
+                    id,
+                    device,
+                    NetworkConfig {
+                        enable_magic_dns: Some(true),
+                        ..Default::default()
+                    },
+                )
+                .await
+                .unwrap();
+        }
         for device in [first, second] {
             let saved = service
                 .db
@@ -3280,8 +3304,33 @@ mod tests {
                 assert_eq!(saved.mtu, Some(1300));
             }
         }
-        // Clearing only this member's override resumes the network default.
+        // Clearing the override restores the core's default off; opting in
+        // again makes the node accept the saved network policy.
         service.clear_member_config(owner, id, first).await.unwrap();
+        assert_eq!(
+            service
+                .db
+                .get_network_config((owner, first), &network.network_id)
+                .await
+                .unwrap()
+                .unwrap()
+                .get_network_config()
+                .unwrap()
+                .enable_magic_dns,
+            Some(false)
+        );
+        service
+            .set_member_config(
+                owner,
+                id,
+                first,
+                NetworkConfig {
+                    enable_magic_dns: Some(true),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
         assert_eq!(
             service
                 .db

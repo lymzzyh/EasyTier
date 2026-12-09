@@ -15,8 +15,8 @@ pub struct CentralNetworkIntent {
     pub virtual_cidr: Option<String>,
     pub secure_mode: bool,
     /// None preserves existing per-member DNS settings. A network policy
-    /// supplies records to current and future members, respecting a member's
-    /// explicit Magic DNS opt-out.
+    /// supplies records to current and future members without enabling Magic
+    /// DNS unless the member explicitly allows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dns: Option<NetworkDnsSettings>,
     pub members: Vec<NetworkMemberIntent>,

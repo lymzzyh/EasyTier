@@ -152,10 +152,10 @@ pub fn compile(intent: &CentralNetworkIntent) -> Result<CompiledNetwork, Compile
             let mut network_config =
                 apply_member_override(base_config, member.config_override.as_ref());
             if let Some(policy) = &intent.dns {
-                // The network supplies DNS records, but a member can refuse
-                // Magic DNS. Saving the policy again must preserve that choice.
+                // The network supplies DNS records; each member decides whether
+                // to accept them. An unset flag retains the core's default off.
                 network_config.enable_magic_dns =
-                    Some(policy.enabled && network_config.enable_magic_dns != Some(false));
+                    Some(policy.enabled && network_config.enable_magic_dns == Some(true));
                 network_config.dns = Some(policy.dns.clone());
             }
             validate_member_config(&network_config).map_err(|error| {
@@ -1331,6 +1331,17 @@ mod tests {
         )
         .unwrap();
         candidate.dns = Some(policy.clone());
+        assert!(
+            compile(&candidate)
+                .unwrap()
+                .members
+                .iter()
+                .all(|member| member.network_config.enable_magic_dns == Some(false))
+        );
+        candidate.members[1].config_override = Some(NetworkConfig {
+            enable_magic_dns: Some(true),
+            ..Default::default()
+        });
         let compiled = compile(&candidate).unwrap();
         for member in &compiled.members {
             assert_eq!(
